@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>新高考英语作文智能批改 · 江苏卷</title>
+<style>
+  :root {
+    --primary: #1a56db; --primary-dark: #1240a8;
+    --bg: #f5f7fb; --card: #ffffff; --border: #e3e8f0;
+    --text: #1f2937; --muted: #6b7280; --green: #059669; --red: #dc2626;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+         background: var(--bg); color: var(--text); line-height: 1.7; }
+  .container { max-width: 900px; margin: 0 auto; padding: 24px 16px 80px; }
+  header { text-align: center; margin-bottom: 28px; }
+  header h1 { font-size: 26px; color: var(--primary-dark); }
+  header p { color: var(--muted); font-size: 14px; margin-top: 6px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+          padding: 20px; margin-bottom: 18px; box-shadow: 0 1px 3px rgba(16,24,40,.06); }
+  .card h2 { font-size: 16px; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+  .step-num { display: inline-flex; width: 24px; height: 24px; border-radius: 50%;
+              background: var(--primary); color: #fff; font-size: 13px;
+              align-items: center; justify-content: center; flex: none; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+  .tab { padding: 8px 18px; border: 1px solid var(--border); border-radius: 8px;
+         cursor: pointer; font-size: 14px; background: #fff; }
+  .tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .dropzone { border: 2px dashed var(--border); border-radius: 10px; padding: 28px;
+              text-align: center; color: var(--muted); cursor: pointer; transition: .15s; }
+  .dropzone:hover, .dropzone.drag { border-color: var(--primary); background: #f0f5ff; }
+  .previews { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+  .previews .thumb { position: relative; }
+  .previews img { width: 110px; height: 140px; object-fit: cover; border-radius: 8px;
+                  border: 1px solid var(--border); }
+  .thumb button { position: absolute; top: -8px; right: -8px; width: 22px; height: 22px;
+                  border-radius: 50%; border: none; background: var(--red); color: #fff;
+                  cursor: pointer; font-size: 12px; line-height: 1; }
+  textarea { width: 100%; border: 1px solid var(--border); border-radius: 10px;
+             padding: 12px; font-size: 14px; font-family: inherit; resize: vertical; }
+  textarea:focus { outline: 2px solid #bcd0f7; border-color: var(--primary); }
+  .options { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .options label { font-size: 13px; color: var(--muted); display: block; margin-bottom: 4px; }
+  select { width: 100%; padding: 9px 10px; border: 1px solid var(--border);
+           border-radius: 8px; font-size: 14px; background: #fff; }
+  .hint { font-size: 12.5px; color: var(--muted); margin-top: 6px; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 11px 26px;
+         font-size: 15px; border: none; border-radius: 10px; cursor: pointer;
+         background: var(--primary); color: #fff; font-weight: 600; }
+  .btn:hover { background: var(--primary-dark); }
+  .btn:disabled { background: #a8b7d4; cursor: not-allowed; }
+  .btn.secondary { background: #eef2f9; color: var(--primary-dark); }
+  .btn-row { display: flex; gap: 12px; justify-content: center; margin-top: 8px; }
+  .spinner { width: 16px; height: 16px; border: 2.5px solid rgba(255,255,255,.4);
+             border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .error-box { background: #fef2f2; border: 1px solid #fecaca; color: var(--red);
+               border-radius: 8px; padding: 10px 14px; font-size: 14px; margin-top: 10px; }
+  #report { font-size: 15px; }
+  #report h1 { font-size: 22px; color: var(--primary-dark); margin: 18px 0 10px;
+               border-bottom: 2px solid var(--primary); padding-bottom: 8px; }
+  #report h2 { font-size: 18px; margin: 22px 0 10px; color: #111827;
+               border-left: 4px solid var(--primary); padding-left: 10px; }
+  #report h3 { font-size: 15.5px; margin: 16px 0 8px; color: #374151; }
+  #report p { margin: 8px 0; }
+  #report ul, #report ol { margin: 8px 0 8px 22px; }
+  #report table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 14px; }
+  #report th, #report td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; }
+  #report th { background: #f0f5ff; }
+  #report strong { color: var(--primary-dark); }
+  #report blockquote { border-left: 3px solid #f59e0b; background: #fffbeb;
+                       padding: 8px 14px; margin: 10px 0; border-radius: 0 8px 8px 0; }
+  #report code { background: #f1f5f9; padding: 1px 6px; border-radius: 4px; font-size: 90%; }
+  #report hr { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+  .hidden { display: none; }
+  footer { text-align: center; color: var(--muted); font-size: 12px; margin-top: 30px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>📝 新高考英语作文智能批改</h1>
+    <p>全国一卷标准 · 应用文写作 &amp; 读后续写 · 面向江苏考生 · 阅卷人尺度</p>
+  </header>
+
+  <!-- 第 1 步：提交作文 -->
+  <div class="card">
+    <h2><span class="step-num">1</span>提交作文（拍照上传 或 直接粘贴）</h2>
+    <div class="tabs">
+      <div class="tab active" id="tabPhoto">📷 拍照上传</div>
+      <div class="tab" id="tabText">⌨️ 粘贴文本</div>
+    </div>
+
+    <div id="panePhoto">
+      <div class="dropzone" id="dropzone">
+        点击选择 或 拖拽作文照片到此处（最多 4 张，单张 ≤ 5MB）<br>
+        <span style="font-size:12px">支持有涂改、划线、行间补写的手写作文，系统会按你的最终意图识别</span>
+      </div>
+      <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp" multiple class="hidden">
+      <div class="previews" id="previews"></div>
+      <div class="btn-row">
+        <button class="btn" id="btnOcr" disabled>🔍 识别作文文字</button>
+      </div>
+      <div id="ocrError"></div>
+    </div>
+
+    <div id="paneText" class="hidden">
+      <textarea id="directText" rows="8" placeholder="把作文（英文）直接粘贴到这里……"></textarea>
+    </div>
+  </div>
+
+  <!-- 第 2 步：确认识别结果 -->
+  <div class="card hidden" id="cardOcr">
+    <h2><span class="step-num">2</span>确认识别结果（可手动修正辨认存疑处 ⟦?⟧）</h2>
+    <textarea id="ocrText" rows="12"></textarea>
+    <p class="hint">系统已忽略你划掉的内容、合并了行间补写。标有 ⟦word?⟧ 的是辨认存疑的词，请核对后修正。</p>
+  </div>
+
+  <!-- 第 3 步：批改选项 -->
+  <div class="card">
+    <h2><span class="step-num">3</span>批改设置（都可以不改，系统会自动判断）</h2>
+    <div class="options">
+      <div>
+        <label>作文类型</label>
+        <select id="essayType">
+          <option value="auto">自动识别（推荐）</option>
+          <option value="yingyongwen">应用文写作（15分）</option>
+          <option value="xuxie">读后续写（25分）</option>
+        </select>
+      </div>
+      <div>
+        <label>年级（影响讲评深度，不影响给分标准）</label>
+        <select id="gradeLevel">
+          <option value="auto">自动推断（推荐）</option>
+          <option value="gao1">高一</option>
+          <option value="gao2">高二</option>
+          <option value="gao3">高三</option>
+        </select>
+      </div>
+    </div>
+    <div style="margin-top:14px">
+      <label style="font-size:13px;color:var(--muted)">题目要求 / 读后续写原文材料（选填，提供后"要点覆盖 / 情节融洽度"评估更准）</label>
+      <textarea id="taskMaterial" rows="4" placeholder="粘贴题目要求或续写原文材料（如照片里已包含题目，识别时会自动带上，无需重复粘贴）"></textarea>
+    </div>
+    <div class="btn-row">
+      <button class="btn" id="btnGrade">✍️ 开始批改</button>
+      <button class="btn secondary hidden" id="btnCopy">📋 复制报告</button>
+    </div>
+    <div id="gradeError"></div>
+  </div>
+
+  <!-- 批改报告 -->
+  <div class="card hidden" id="cardReport">
+    <div id="report"></div>
+  </div>
+
+  <footer>批改标准：新高考全国一卷官方评分细则 ｜ 分数为模拟评估，最终以考试阅卷为准</footer>
+</div>
+
+<script>
+// ---------- Tab 切换 ----------
+const tabPhoto = document.getElementById('tabPhoto'), tabText = document.getElementById('tabText');
+const panePhoto = document.getElementById('panePhoto'), paneText = document.getElementById('paneText');
+tabPhoto.onclick = () => { tabPhoto.classList.add('active'); tabText.classList.remove('active');
+  panePhoto.classList.remove('hidden'); paneText.classList.add('hidden'); };
+tabText.onclick = () => { tabText.classList.add('active'); tabPhoto.classList.remove('active');
+  paneText.classList.remove('hidden'); panePhoto.classList.add('hidden'); };
+
+// ---------- 图片选择 ----------
+const dropzone = document.getElementById('dropzone'), fileInput = document.getElementById('fileInput');
+const previews = document.getElementById('previews'), btnOcr = document.getElementById('btnOcr');
+let files = [];
+dropzone.onclick = () => fileInput.click();
+dropzone.ondragover = e => { e.preventDefault(); dropzone.classList.add('drag'); };
+dropzone.ondragleave = () => dropzone.classList.remove('drag');
+dropzone.ondrop = e => { e.preventDefault(); dropzone.classList.remove('drag'); addFiles(e.dataTransfer.files); };
+fileInput.onchange = () => { addFiles(fileInput.files); fileInput.value = ''; };
+
+function addFiles(list) {
+  for (const f of list) {
+    if (files.length >= 4) break;
+    if (!/^image\/(jpeg|png|webp)$/.test(f.type)) continue;
+    files.push(f);
+  }
+  renderPreviews();
+}
+function renderPreviews() {
+  previews.innerHTML = '';
+  files.forEach((f, i) => {
+    const div = document.createElement('div'); div.className = 'thumb';
+    const img = document.createElement('img'); img.src = URL.createObjectURL(f);
+    const del = document.createElement('button'); del.textContent = '×';
+    del.onclick = () => { files.splice(i, 1); renderPreviews(); };
+    div.append(img, del); previews.appendChild(div);
+  });
+  btnOcr.disabled = files.length === 0;
+}
+
+// ---------- OCR ----------
+const cardOcr = document.getElementById('cardOcr'), ocrText = document.getElementById('ocrText');
+btnOcr.onclick = async () => {
+  document.getElementById('ocrError').innerHTML = '';
+  btnOcr.disabled = true;
+  btnOcr.innerHTML = '<span class="spinner"></span> 正在识别（约 10-30 秒）…';
+  const fd = new FormData();
+  files.forEach(f => fd.append('images', f));
+  try {
+    const res = await fetch('/api/ocr', { method: 'POST', body: fd });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || '识别失败');
+    ocrText.value = data.text;
+    cardOcr.classList.remove('hidden');
+    cardOcr.scrollIntoView({ behavior: 'smooth' });
+  } catch (e) {
+    document.getElementById('ocrError').innerHTML = '<div class="error-box">⚠️ ' + e.message + '</div>';
+  } finally {
+    btnOcr.disabled = files.length === 0;
+    btnOcr.innerHTML = '🔍 识别作文文字';
+  }
+};
+
+// ---------- 批改 ----------
+const btnGrade = document.getElementById('btnGrade'), btnCopy = document.getElementById('btnCopy');
+const cardReport = document.getElementById('cardReport'), report = document.getElementById('report');
+let rawReport = '';
+
+btnGrade.onclick = async () => {
+  document.getElementById('gradeError').innerHTML = '';
+  const usePhoto = tabPhoto.classList.contains('active');
+  const essay = usePhoto ? ocrText.value.trim() : document.getElementById('directText').value.trim();
+  if (!essay) {
+    document.getElementById('gradeError').innerHTML =
+      '<div class="error-box">⚠️ 请先' + (usePhoto ? '上传照片并完成识别' : '粘贴作文内容') + '</div>';
+    return;
+  }
+  btnGrade.disabled = true;
+  btnGrade.innerHTML = '<span class="spinner"></span> 老师批改中…';
+  btnCopy.classList.add('hidden');
+  rawReport = ''; report.innerHTML = '<p style="color:var(--muted)">⏳ 正在通读全文、对照评分标准定档……</p>';
+  cardReport.classList.remove('hidden');
+  cardReport.scrollIntoView({ behavior: 'smooth' });
+
+  const fd = new FormData();
+  fd.append('essay_text', essay);
+  fd.append('essay_type', document.getElementById('essayType').value);
+  fd.append('grade_level', document.getElementById('gradeLevel').value);
+  fd.append('task_material', document.getElementById('taskMaterial').value);
+
+  try {
+    const res = await fetch('/api/grade', { method: 'POST', body: fd });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(data.error || '批改服务异常（' + res.status + '）');
+    }
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let pending = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      rawReport += decoder.decode(value, { stream: true });
+      // 渲染节流：每 120ms 渲染一次
+      if (!pending) {
+        pending = setTimeout(() => { report.innerHTML = renderMarkdown(rawReport); pending = 0; }, 120);
+      }
+    }
+    clearTimeout(pending);
+    report.innerHTML = renderMarkdown(rawReport);
+    btnCopy.classList.remove('hidden');
+  } catch (e) {
+    document.getElementById('gradeError').innerHTML = '<div class="error-box">⚠️ ' + e.message + '</div>';
+  } finally {
+    btnGrade.disabled = false;
+    btnGrade.innerHTML = '✍️ 开始批改';
+  }
+};
+
+btnCopy.onclick = async () => {
+  await navigator.clipboard.writeText(rawReport);
+  btnCopy.textContent = '✅ 已复制';
+  setTimeout(() => btnCopy.textContent = '📋 复制报告', 1500);
+};
+
+// ---------- 轻量 Markdown 渲染器（标题/加粗/斜体/列表/表格/引用/分割线/代码） ----------
+function escapeHtml(s) {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+function inline(s) {
+  return s
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1<em>$2</em>');
+}
+function renderMarkdown(md) {
+  const lines = md.split('\n');
+  let html = '', i = 0, listType = null;
+  const closeList = () => { if (listType) { html += `</${listType}>`; listType = null; } };
+  while (i < lines.length) {
+    const line = lines[i];
+    const t = line.trim();
+    // 表格
+    if (t.startsWith('|') && i + 1 < lines.length && /^\|?[\s:-]+\|/.test(lines[i + 1].trim())) {
+      closeList();
+      const headers = t.split('|').slice(1, -1).map(c => inline(escapeHtml(c.trim())));
+      html += '<table><thead><tr>' + headers.map(h => `<th>${h}</th>`).join('') + '</tr></thead><tbody>';
+      i += 2;
+      while (i < lines.length && lines[i].trim().startsWith('|')) {
+        const cells = lines[i].trim().split('|').slice(1, -1).map(c => inline(escapeHtml(c.trim())));
+        html += '<tr>' + cells.map(c => `<td>${c}</td>`).join('') + '</tr>';
+        i++;
+      }
+      html += '</tbody></table>';
+      continue;
+    }
+    if (/^#{1,4}\s/.test(t)) {
+      closeList();
+      const level = t.match(/^#+/)[0].length;
+      html += `<h${level}>${inline(escapeHtml(t.replace(/^#+\s*/, '')))}</h${level}>`;
+    } else if (/^(-{3,}|\*{3,})$/.test(t)) {
+      closeList(); html += '<hr>';
+    } else if (t.startsWith('>')) {
+      closeList(); html += `<blockquote>${inline(escapeHtml(t.replace(/^>\s?/, '')))}</blockquote>`;
+    } else if (/^[-*]\s+/.test(t)) {
+      if (listType !== 'ul') { closeList(); html += '<ul>'; listType = 'ul'; }
+      html += `<li>${inline(escapeHtml(t.replace(/^[-*]\s+/, '')))}</li>`;
+    } else if (/^\d+[.)]\s+/.test(t)) {
+      if (listType !== 'ol') { closeList(); html += '<ol>'; listType = 'ol'; }
+      html += `<li>${inline(escapeHtml(t.replace(/^\d+[.)]\s+/, '')))}</li>`;
+    } else if (t === '') {
+      closeList();
+    } else {
+      closeList(); html += `<p>${inline(escapeHtml(t))}</p>`;
+    }
+    i++;
+  }
+  closeList();
+  return html;
+}
+</script>
+</body>
+</html>
